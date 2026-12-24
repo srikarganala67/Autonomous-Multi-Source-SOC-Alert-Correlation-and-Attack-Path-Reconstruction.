@@ -294,6 +294,10 @@ independently authenticated.
 The synthetic multi-source benchmark is for deterministic regression testing, not
 independent accuracy validation.
 
+GitHub Actions runs the focused correlation-pipeline tests and frontend production
+build on pushes to `main`/Copilot branches and on pull requests into `main`. This
+fast check does not replace the complete ML/API test suite.
+
 ### 3. Windows PowerShell Launcher (`scripts/run_dev.ps1`)
 ```powershell
 .\scripts\run_dev.ps1 -Mode api        # FastAPI backend (:8000)
