@@ -17,8 +17,8 @@
     "mitre_mapping_accuracy": 1.0,
     "mitre_correct_count": 103,
     "mitre_labeled_total": 103,
-    "correlation_runtime_ms": 12.2,
-    "evaluated_at": "2026-12-24T10:19:13.222612+00:00",
+    "correlation_runtime_ms": 30.32,
+    "evaluated_at": "2026-12-24T13:20:59.153203+00:00",
     "provenance": "mixed",
     "dataset_coverage": [
       {

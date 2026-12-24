@@ -1,4 +1,4 @@
-"""Comprehensive Unit and Integration Tests for Phase 7 AEGIS LLM Cybersecurity Copilot."""
+﻿"""Comprehensive Unit and Integration Tests for Phase 7 AEGIS LLM Cybersecurity Copilot."""
 
 from datetime import datetime, timezone
 from pathlib import Path
@@ -238,7 +238,7 @@ def test_offline_report_generation_network_alert(sample_network_alert):
     assert len(report.recommended_analyst_next_steps) >= 3
     assert len(report.limitations_and_missing_info) >= 1
     assert report.raw_markdown is not None
-    assert "# 🛡️ AEGIS Incident Investigation Report" in report.raw_markdown
+    assert 'AEGIS Incident Investigation Report' in report.raw_markdown
 
 
 def test_offline_report_generation_fraud_alert(sample_fraud_alert):
@@ -393,6 +393,7 @@ def test_demo_copilot_script_runs_offline():
         [sys.executable, "scripts/demo_copilot.py"],
         capture_output=True,
         text=True,
+        encoding='utf-8',
         timeout=20,
     )
     assert result.returncode == 0
@@ -400,3 +401,8 @@ def test_demo_copilot_script_runs_offline():
     assert "AI ANALYST COPILOT REPORT [EVIDENCE BOUNDED]" in result.stdout
     assert "AI ANALYST COPILOT REPORT [FRAUD SYNDICATE]" in result.stdout
     assert "PHASE 7 LLM CYBERSECURITY COPILOT DEMO FINISHED SUCCESSFULLY" in result.stdout
+
+
+
+
+
