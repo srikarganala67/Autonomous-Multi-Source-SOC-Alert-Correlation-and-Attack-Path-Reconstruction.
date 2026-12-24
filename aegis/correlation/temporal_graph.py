@@ -7,7 +7,9 @@ It is completely distinct from aegis/fraud/graph.py, which is an undirected
 financial fraud graph (ACCOUNT, DEVICE, IP, CARD, MERCHANT).
 """
 
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set
+
+import networkx as nx
 
 from aegis.correlation.schemas import (
     AlertCluster,
@@ -74,9 +76,7 @@ def build_incident_attack_graph(
         key=lambda c: (c.first_seen, STAGE_ORDER.get(c.kill_chain_stage, 1)),
     )
 
-    nodes: Dict[str, AttackGraphNode] = {}
-    edges: List[AttackGraphEdge] = []
-    edge_keys: Set[Tuple[str, str, str]] = set()
+    graph = nx.MultiDiGraph(incident_id=incident_id)
     causal_idx = 0
 
     def ensure_node(
@@ -91,26 +91,29 @@ def build_incident_attack_graph(
         props: Optional[Dict] = None,
     ) -> None:
         risk = RISK_BY_SEVERITY.get(severity, 0.3)
-        if node_id in nodes:
-            existing = nodes[node_id]
+        if node_id in graph:
+            existing: AttackGraphNode = graph.nodes[node_id]["model"]
             if risk > existing.risk_score:
                 existing.risk_score = risk
                 existing.severity = severity
             if is_root:
                 existing.is_root_cause = True
             return
-        nodes[node_id] = AttackGraphNode(
-            id=node_id,
-            label=label,
-            type=ntype,
-            severity=severity,
-            risk_score=risk,
-            stage=stage,
-            timestamp=timestamp,
-            source=source,
-            incident_id=incident_id,
-            is_root_cause=is_root,
-            properties=props or {},
+        graph.add_node(
+            node_id,
+            model=AttackGraphNode(
+                id=node_id,
+                label=label,
+                type=ntype,
+                severity=severity,
+                risk_score=risk,
+                stage=stage,
+                timestamp=timestamp,
+                source=source,
+                incident_id=incident_id,
+                is_root_cause=is_root,
+                properties=props or {},
+            ),
         )
 
     def add_edge(
@@ -130,13 +133,14 @@ def build_incident_attack_graph(
         rationale: str = "",
     ) -> None:
         nonlocal causal_idx
-        key = (src, dst, etype.value)
-        if src == dst or key in edge_keys:
+        if src == dst or graph.has_edge(src, dst, key=etype.value):
             return
-        edge_keys.add(key)
         causal_idx += 1
-        edges.append(
-            AttackGraphEdge(
+        graph.add_edge(
+            src,
+            dst,
+            key=etype.value,
+            model=AttackGraphEdge(
                 id=f"e-{incident_id}-{causal_idx:03d}",
                 source=src,
                 target=dst,
@@ -448,8 +452,8 @@ def build_incident_attack_graph(
         incident_id=incident_id,
         root_cause_node_id=root_cause_node_id,
         attack_path=attack_path + [inc_node_id],
-        nodes=list(nodes.values()),
-        edges=edges,
+        nodes=[attributes["model"] for _, attributes in graph.nodes(data=True)],
+        edges=[attributes["model"] for _, _, _, attributes in graph.edges(keys=True, data=True)],
         time_range={
             "start": ordered[0].first_seen.isoformat(),
             "end": ordered[-1].last_seen.isoformat(),

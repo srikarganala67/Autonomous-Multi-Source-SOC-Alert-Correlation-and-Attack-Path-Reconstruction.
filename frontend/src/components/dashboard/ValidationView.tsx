@@ -31,6 +31,8 @@ export function ValidationView({ metrics, mlMetrics }: ValidationViewProps) {
 
   const coverageStyle = (status: string) => {
     if (status === 'LOADED_REAL') return 'bg-[#35D49A]/12 text-[#35D49A] border-[#35D49A]/30';
+    if (status === 'LOADED_EXTERNAL')
+      return 'bg-[#00D6FF]/10 text-[#00D6FF] border-[#00D6FF]/25';
     if (status === 'LOADED_SYNTHETIC')
       return 'bg-[#F5B041]/12 text-[#F5B041] border-[#F5B041]/30';
     return 'bg-[#929DAC]/10 text-[#929DAC] border-[#929DAC]/25';
@@ -67,8 +69,11 @@ export function ValidationView({ metrics, mlMetrics }: ValidationViewProps) {
               : 'N/A'}
           </div>
           <div className="mt-1 text-xs text-[#929DAC]">
-            {metrics.attack_stages_detected}/{metrics.attack_stages_expected} labeled stages
-            (synthetic benchmark)
+            {metrics.attack_stage_events_detected}/{metrics.attack_stage_labeled_events} labeled
+            events
+            {metrics.attack_stage_category_recall !== null
+              ? ` · ${metrics.attack_stages_detected}/${metrics.attack_stages_expected} labeled stage categories`
+              : ' · no ground-truth stage labels'}
           </div>
         </div>
         <div className="panel-surface rounded-lg p-5">

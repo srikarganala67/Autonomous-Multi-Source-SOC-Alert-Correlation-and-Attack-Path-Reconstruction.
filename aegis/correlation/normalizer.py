@@ -16,6 +16,10 @@ import uuid
 from aegis.correlation.schemas import LogSourceType, NormalizedEvent
 
 
+def _normalized_key(key: str) -> str:
+    return "_".join(key.strip().lower().replace("-", " ").split())
+
+
 def _parse_timestamp(value: Any, warnings: Optional[List[str]] = None) -> datetime:
     """Parse ISO-8601, epoch seconds/ms, or fallback to current UTC timestamp with warning."""
     if isinstance(value, datetime):
@@ -48,14 +52,16 @@ def _parse_timestamp(value: Any, warnings: Optional[List[str]] = None) -> dateti
 
 
 def _pick(raw: Dict[str, Any], *keys: str, default: Any = None) -> Any:
-    """Pick first non-empty key matching case-insensitively."""
-    lower_map = {k.lower(): v for k, v in raw.items()}
+    """Pick the first non-empty key despite case, whitespace, or hyphen variations."""
     for key in keys:
         if key in raw and raw[key] not in (None, ""):
             return raw[key]
-        lk = key.lower()
-        if lk in lower_map and lower_map[lk] not in (None, ""):
-            return lower_map[lk]
+
+    normalized_map = {_normalized_key(k): v for k, v in raw.items()}
+    for key in keys:
+        normalized = _normalized_key(key)
+        if normalized in normalized_map and normalized_map[normalized] not in (None, ""):
+            return normalized_map[normalized]
     return default
 
 
@@ -191,6 +197,7 @@ def _normalize_cicids_flow(raw: Dict[str, Any], default_provenance: str) -> Norm
     else:
         event_type, sev = "anomalous_flow", "MEDIUM"
 
+    src_port = _to_int(_pick(feats, "source_port", "src_port"))
     dst_port = _to_int(_pick(feats, "destination_port", "dst_port"))
     bytes_fwd = _to_float(_pick(feats, "total_length_of_fwd_packets", default=0.0)) or 0.0
     bytes_bwd = _to_float(_pick(feats, "total_length_of_bwd_packets", default=0.0)) or 0.0
@@ -207,10 +214,11 @@ def _normalize_cicids_flow(raw: Dict[str, Any], default_provenance: str) -> Norm
         action="classified" if not is_benign else "allow",
         severity=sev,
         confidence=0.92 if not is_benign else 0.96,
-        src_ip=_pick(raw, "src_ip"),
-        dst_ip=_pick(raw, "dst_ip"),
+        src_ip=_pick(feats, "src_ip", "source_ip"),
+        dst_ip=_pick(feats, "dst_ip", "destination_ip"),
+        src_port=src_port,
         dst_port=dst_port,
-        protocol=str(_pick(raw, "protocol", default="TCP")),
+        protocol=str(_pick(feats, "protocol", default="TCP")),
         host=_pick(raw, "host", default=None),
         bytes_out=bytes_fwd,
         bytes_in=bytes_bwd,
@@ -234,7 +242,7 @@ def normalize_event(
         return _normalize_cicids_flow(raw, default_provenance)
 
     ts = _parse_timestamp(
-        _pick(raw, "timestamp", "ts", "time", "UtcTime", "EventTime", "@timestamp"),
+        _pick(raw, "timestamp", "ts", "time", "Stime", "start_time", "UtcTime", "EventTime", "@timestamp"),
         warnings=warnings,
     )
     if source == LogSourceType.UNKNOWN:

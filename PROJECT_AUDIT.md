@@ -1,5 +1,10 @@
 # AEGIS — Stage 0 Project Audit
 
+> **Historical baseline notice:** This document describes the pre-correlation Stage 0 baseline
+> and is not an inventory of the current repository. The SOC correlation engine, React dashboard,
+> dataset evaluator, and related tests were added afterward. Use `REQUIREMENTS_MAPPING.md` for
+> the current capability status and remaining limitations.
+
 > **Audit Date:** 2026-12-24  
 > **Repository:** `Autonomous-AI-Guardian-main`  
 > **Baseline Git Checkpoint:** `5bb47b1` (`chore: baseline snapshot of Autonomous-AI-Guardian-main before transformation`)  

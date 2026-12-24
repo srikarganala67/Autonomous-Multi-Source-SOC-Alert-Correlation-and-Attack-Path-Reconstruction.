@@ -32,6 +32,7 @@ wheels/
 .idea/
 *.swp
 *.swo
+node_modules/
 
 # Testing & Coverage
 .pytest_cache/

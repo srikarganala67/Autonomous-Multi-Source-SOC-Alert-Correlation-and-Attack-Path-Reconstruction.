@@ -275,12 +275,24 @@ npm run build        # Typechecks and builds production bundle into frontend/dis
 
 ### 2. Multi-Source SOC Correlation Evaluation & Tests
 ```powershell
-# Run deterministic unit tests for the correlation engine
-python -m unittest tests/test_correlation.py -v
+# Run deterministic unit tests for the correlation engine and dataset pipeline
+python -m unittest tests.test_correlation tests.test_correlation_pipeline -v
 
 # Run reproducible correlation evaluation and save models/correlation_evaluation.json
 python scripts/evaluate_correlation.py
+
+# Evaluate an externally supplied public dataset (CSV, JSON array/object, or JSONL)
+python scripts/evaluate_correlation.py --input /path/to/UNSW-NB15.csv --dataset unsw_nb15 --input-format csv --output /path/to/unsw-evaluation.json
 ```
+
+Use `--dataset mordor --input-format jsonl` for Mordor JSON Lines or
+`--dataset cicids2017` for CIC-IDS2017 data. Dataset files are not downloaded or
+bundled; evaluation reports include loaded-row counts and provenance. Event-level
+attack-stage recall is only computed for records that carry ground-truth stage labels.
+Externally supplied files are marked `LOADED_EXTERNAL`; the chosen dataset label is not
+independently authenticated.
+The synthetic multi-source benchmark is for deterministic regression testing, not
+independent accuracy validation.
 
 ### 3. Windows PowerShell Launcher (`scripts/run_dev.ps1`)
 ```powershell
