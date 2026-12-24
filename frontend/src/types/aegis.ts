@@ -190,7 +190,7 @@ export interface CorrelatedIncident {
 
 export interface DatasetCoverageItem {
   dataset: string;
-  status: 'LOADED_REAL' | 'LOADED_SYNTHETIC' | 'PARTIAL_LOCAL' | 'NOT_LOADED';
+  status: 'LOADED_REAL' | 'LOADED_EXTERNAL' | 'LOADED_SYNTHETIC' | 'PARTIAL_LOCAL' | 'NOT_LOADED';
   provenance: string;
   record_count: number;
   notes: string;
@@ -208,6 +208,9 @@ export interface CorrelationMetrics {
   attack_stage_recall: number | null;
   attack_stages_detected: number;
   attack_stages_expected: number;
+  attack_stage_events_detected: number;
+  attack_stage_labeled_events: number;
+  attack_stage_category_recall: number | null;
   mitre_mapping_accuracy: number | null;
   mitre_correct_count: number;
   mitre_labeled_total: number;

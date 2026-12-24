@@ -297,6 +297,9 @@ class CorrelationMetrics(BaseModel):
     attack_stage_recall: Optional[float] = None
     attack_stages_detected: int = 0
     attack_stages_expected: int = 0
+    attack_stage_events_detected: int = 0
+    attack_stage_labeled_events: int = 0
+    attack_stage_category_recall: Optional[float] = None
     mitre_mapping_accuracy: Optional[float] = None
     mitre_correct_count: int = 0
     mitre_labeled_total: int = 0

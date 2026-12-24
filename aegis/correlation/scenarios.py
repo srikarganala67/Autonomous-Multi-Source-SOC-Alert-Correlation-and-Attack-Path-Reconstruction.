@@ -281,20 +281,46 @@ def build_synthetic_multisource_scenario() -> List[Dict[str, Any]]:
 
 def get_dataset_coverage_report(
     real_cicids_count: int = 0,
+    external_cicids_count: int = 0,
     synthetic_count: int = 0,
+    unsw_nb15_count: int = 0,
+    mordor_count: int = 0,
 ) -> List[Dict[str, Any]]:
     """Return honest, transparent coverage status for required datasets."""
+    cicids_count = real_cicids_count + external_cicids_count
+    if external_cicids_count > 0:
+        cicids_status = "LOADED_EXTERNAL"
+        cicids_provenance = (
+            "mixed_real_and_external_cicids2017"
+            if real_cicids_count > 0
+            else "external_cicids2017_file"
+        )
+        cicids_notes = (
+            f"{real_cicids_count} bundled CIC-IDS2017 records and {external_cicids_count} caller-supplied "
+            "records labeled CIC-IDS2017 were loaded. External dataset authenticity is not independently verified."
+        )
+    elif real_cicids_count > 0:
+        cicids_status = "LOADED_REAL"
+        cicids_provenance = "real_cicids2017_csv"
+        cicids_notes = (
+            "Real processed Parquet splits & trained RandomForest/IF/Autoencoder models exist in "
+            "data/processed/ and models/real_cicids2017/. Raw >100MB CSVs excluded from Git. "
+            "Real curated flows from data/real_demo_flows.json are normalized without fabricating IPs."
+        )
+    else:
+        cicids_status = "PARTIAL_LOCAL"
+        cicids_provenance = "real_cicids2017_csv"
+        cicids_notes = (
+            "Processed CIC-IDS2017 Parquet splits and trained models are present locally, but no "
+            "CIC-IDS2017 telemetry records were included in this correlation run."
+        )
     return [
         {
             "dataset": "CIC-IDS2017",
-            "status": "LOADED_REAL" if real_cicids_count > 0 else "PARTIAL_LOCAL",
-            "provenance": "real_cicids2017_csv",
-            "record_count": real_cicids_count,
-            "notes": (
-                "Real processed Parquet splits & trained RandomForest/IF/Autoencoder models exist in "
-                "data/processed/ and models/real_cicids2017/. Raw >100MB CSVs excluded from Git. "
-                "Real curated flows from data/real_demo_flows.json are normalized without fabricating IPs."
-            ),
+            "status": cicids_status,
+            "provenance": cicids_provenance,
+            "record_count": cicids_count,
+            "notes": cicids_notes,
         },
         {
             "dataset": "Multi-Source Enterprise Intrusion Benchmark",
@@ -308,21 +334,27 @@ def get_dataset_coverage_report(
         },
         {
             "dataset": "UNSW-NB15",
-            "status": "NOT_LOADED",
-            "provenance": "external_dataset_required",
-            "record_count": 0,
+            "status": "LOADED_EXTERNAL" if unsw_nb15_count > 0 else "NOT_LOADED",
+            "provenance": "unsw_nb15_external" if unsw_nb15_count > 0 else "external_dataset_required",
+            "record_count": unsw_nb15_count,
             "notes": (
-                "UNSW-NB15 dataset files are NOT bundled in this repository. Normalization adapter is "
+                "Records were loaded from a caller-supplied file labeled UNSW-NB15; dataset authenticity "
+                "is not independently verified."
+                if unsw_nb15_count > 0
+                else "UNSW-NB15 dataset files are NOT bundled in this repository. Normalization adapter is "
                 "implemented in aegis/correlation/normalizer.py (fields: srcip, sport, dsport, attack_cat)."
             ),
         },
         {
             "dataset": "Mordor (Security Datasets)",
-            "status": "NOT_LOADED",
-            "provenance": "external_dataset_required",
-            "record_count": 0,
+            "status": "LOADED_EXTERNAL" if mordor_count > 0 else "NOT_LOADED",
+            "provenance": "mordor_external" if mordor_count > 0 else "external_dataset_required",
+            "record_count": mordor_count,
             "notes": (
-                "Mordor Windows Security/Sysmon JSON datasets are NOT bundled in this repository. "
+                "Records were loaded from a caller-supplied file labeled Mordor; dataset authenticity "
+                "is not independently verified."
+                if mordor_count > 0
+                else "Mordor Windows Security/Sysmon JSON datasets are NOT bundled in this repository. "
                 "Normalization adapter is implemented for EventID 4624/4625/4672/4688/1/3/22."
             ),
         },

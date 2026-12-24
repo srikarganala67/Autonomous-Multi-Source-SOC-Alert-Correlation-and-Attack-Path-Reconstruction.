@@ -79,6 +79,52 @@ def _can_correlate_clusters(
     return False, []
 
 
+def _correlation_keys(cluster: AlertCluster) -> Set[Tuple[str, ...]]:
+    """Return entity keys that are sufficient to consider two clusters related."""
+    event = cluster.representative_event
+    keys: Set[Tuple[str, ...]] = set()
+    if cluster.user:
+        keys.add(("user", cluster.user.casefold()))
+    for host in (event.host, event.target_host):
+        if host:
+            keys.add(("host", host.casefold()))
+    if cluster.domain:
+        keys.add(("domain", cluster.domain.casefold()))
+    if cluster.src_ip and cluster.dst_ip:
+        keys.add(("ip_pair", cluster.src_ip, cluster.dst_ip))
+
+    has_entities = any(
+        (cluster.src_ip, cluster.dst_ip, event.host, event.target_host, cluster.user, cluster.domain)
+    )
+    if not has_entities:
+        keys.add(("flow", event.provenance, cluster.event_type))
+    return keys
+
+
+def _candidate_cluster_pairs(
+    clusters: List[AlertCluster],
+    window_seconds: int,
+) -> Set[Tuple[int, int]]:
+    """Generate a sparse spanning set of time-valid pairs for each shared entity key.
+
+    Correlation only needs connected components, not every possible edge in a dense
+    entity bucket. Linking consecutive observations within the time window preserves
+    those components while avoiding a quadratic all-cluster scan.
+    """
+    buckets: Dict[Tuple[str, ...], List[int]] = defaultdict(list)
+    for index, cluster in enumerate(clusters):
+        for key in _correlation_keys(cluster):
+            buckets[key].append(index)
+
+    pairs: Set[Tuple[int, int]] = set()
+    for indices in buckets.values():
+        ordered = sorted(indices, key=lambda i: (clusters[i].first_seen, i))
+        for left, right in zip(ordered, ordered[1:]):
+            if (clusters[right].first_seen - clusters[left].first_seen).total_seconds() <= window_seconds:
+                pairs.add((min(left, right), max(left, right)))
+    return pairs
+
+
 class _UnionFind:
     def __init__(self, n: int):
         self.parent = list(range(n))
@@ -280,12 +326,11 @@ class CorrelationEngine:
         uf = _UnionFind(len(clusters))
         edge_reasons: Dict[Tuple[int, int], Set[str]] = defaultdict(set)
 
-        for i in range(len(clusters)):
-            for j in range(i + 1, len(clusters)):
-                ok, why = _can_correlate_clusters(clusters[i], clusters[j], correlation_window_seconds)
-                if ok:
-                    uf.union(i, j)
-                    edge_reasons[(i, j)].update(why)
+        for i, j in sorted(_candidate_cluster_pairs(clusters, correlation_window_seconds)):
+            ok, why = _can_correlate_clusters(clusters[i], clusters[j], correlation_window_seconds)
+            if ok:
+                uf.union(i, j)
+                edge_reasons[(i, j)].update(why)
 
         groups: Dict[int, List[int]] = defaultdict(list)
         for idx in range(len(clusters)):

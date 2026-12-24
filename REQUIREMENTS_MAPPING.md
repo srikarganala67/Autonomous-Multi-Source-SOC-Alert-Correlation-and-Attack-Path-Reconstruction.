@@ -1,29 +1,40 @@
-# AEGIS — Hackathon Requirements Mapping (Problem Statement ID: 8)
+# AEGIS — Problem Statement 8 Requirements Status
 
-> **Title:** Autonomous Multi-Source SOC Alert Correlation and Attack-Path Reconstruction  
-> **Category:** Security Operations Centre Automation
+**Title:** Autonomous Multi-Source SOC Alert Correlation and Attack-Path Reconstruction
+**Assessment basis:** Current source tree, tests, and bundled benchmark data.
 
----
+| Requirement | Current implementation | Status and remaining limitation |
+|---|---|---|
+| Heterogeneous log normalization | `aegis/correlation/normalizer.py` normalizes firewall, authentication, DNS, endpoint, CIC-IDS flow, UNSW-NB15, and Mordor-style records into `NormalizedEvent`. The evaluator accepts JSON, JSONL, and CSV input files. | Implemented as parsing/adapters, not vendor-specific production connectors. |
+| Deduplication and noise suppression | `aegis/correlation/dedup.py` groups repeated signatures and preserves event IDs/counts. The correlation engine uses time-windowed entity keys to find candidate links. | Implemented; false-positive performance still needs measurement against labeled real multi-source incidents. |
+| MITRE ATT&CK tagging | `aegis/correlation/mitre_tagger.py` applies deterministic rules and returns technique, tactic, rationale, and confidence. | Implemented as a curated rule set, not a live or exhaustive ATT&CK catalog. |
+| Temporal attack graph | `aegis/correlation/temporal_graph.py` builds a NetworkX `MultiDiGraph` with directed, timestamped SOC entity/alert/incident nodes and observed or inferred edges. | Serialized incident graphs are returned in memory; no Neo4j or durable graph persistence. Inferred temporal links are heuristic, not proof of causation. |
+| Root-cause timeline | `aegis/correlation/timeline.py` orders evidence, marks an observed entry point, and summarizes the incident. | Implemented; “root cause” means earliest observed event, not confirmed attribution. |
+| Interactive visualization | React dashboard has an SVG attack graph with pan/zoom, source/severity filters, selection, neighborhood highlighting, and node/edge inspection. | Implemented; no dedicated time-window filter or automated browser-interaction suite is currently included. |
+| Human-approvable response | Incident recommendations have approve/reject endpoints and are simulated in a sandbox. The React console displays proposed, simulated, and rejected states. | Implemented for sandbox simulation only; it does not contain real infrastructure. |
+| Validation metrics | Evaluator reports compression, event-level labeled-stage recall, distinct-stage coverage, labeled-event MITRE accuracy, and wall-clock runtime. | Implemented; metrics are only meaningful where independent ground-truth labels exist. |
+| Public dataset evaluation | CIC-IDS2017 processed artifacts and curated flows are bundled. `scripts/evaluate_correlation.py --input ...` accepts externally supplied CSV, JSON, or JSONL and reports dataset provenance. | CIC-IDS coverage is limited for correlation because curated flows lack identity/endpoint context. UNSW-NB15 and Mordor files are not bundled; external file labels are caller-supplied and not independently authenticated. |
+| React dashboard and API | FastAPI correlation endpoints and a React/TypeScript dashboard are present alongside the retained Streamlit UI. | Implemented as a demo/prototype, not a hardened production SOC deployment. |
 
-## Capability Gap Matrix
+## Reproducible external evaluation
 
-| Hackathon requirement | Existing implementation | Missing work | Verification |
-|---|---|---|---|
-| **1. Automated log normalisation across heterogeneous firewall, authentication, DNS and endpoint sources** | Only CIC-IDS2017 network flow normalization exists (`aegis/detection/preprocessing.py`, 23 numeric flow features) plus financial transaction schemas (`aegis/fraud/schemas.py`). | Add a unified SOC Telemetry Normalizer (`aegis/correlation/normalizer.py`) with canonical `NormalizedEvent` schema supporting `firewall`, `authentication`, `dns`, `endpoint`, and `network_flow` (CIC-IDS2017) sources, mapping heterogeneous field names, timestamps (UTC ISO-8601), IPs, hosts, users, processes, domains, and actions. | Unit tests verifying parsing & schema output for all 5 source types + API endpoint tests. |
-| **2. Alert deduplication and noise-suppression clustering** | `preprocessing.py` only deduplicates identical dataset rows during ML training. No runtime alert deduplication or clustering exists. | Add `aegis/correlation/dedup.py` implementing deterministic signature-based deduplication (time-bucketed `(source, src_ip, dst_ip, event_type, target)` key) + entity/temporal clustering to collapse noisy bursts into consolidated alert clusters and incidents while preserving raw alert lineage & counts. | Unit tests measuring raw alert count vs. deduplicated count vs. incident count on synthetic/real burst logs. |
-| **3. Automated event tagging and MITRE ATT&CK mapping** | `aegis/intelligence/attack_mapping.py` maps 10 network-flow techniques (`T1046`, `T1098`, `T1110`, `T1110.001`, `T1498`, `T1498.001`, `T1190`, `T1071`, `T1071.001`, `T1572`). | Preserve `attack_mapping.py` and extend correlation event tagging (`aegis/correlation/mitre_tagger.py`) for multi-stage SOC events (e.g., DNS C2/tunneling, auth brute-force/valid accounts, endpoint execution/privilege escalation/lateral movement/exfiltration) using verified MITRE ATT&CK Enterprise IDs, returning rationale & confidence. | Unit tests checking technique/tactic accuracy against labeled multi-stage test scenarios. |
-| **4. Causal temporal graph construction** | **Not implemented.** `aegis/fraud/graph.py` is an **undirected** NetworkX graph for **financial fraud** (`ACCOUNT`, `DEVICE`, `IP`, `CARD`, `MERCHANT`), not a temporal SOC attack graph. | Build `aegis/correlation/temporal_graph.py` using directed graph (`nx.DiGraph` with pure-Python fallback if `networkx` is unavailable) modeling typed SOC entities (`SOURCE_IP`, `DEST_IP`, `HOST`, `USER`, `PROCESS`, `DOMAIN`, `ALERT`, `INCIDENT`) and timestamped causal edges (`PROBED`, `AUTHENTICATED_TO`, `QUERIED_DOMAIN`, `SPAWNED_PROCESS`, `MOVED_LATERALLY`, `EXFILTRATED_TO`, `TRIGGERED_ALERT`) ordered by `timestamp` and kill-chain stage. | Unit tests verifying directed edge causality (`t_u <= t_v`), entity linkage, and attack-path extraction. |
-| **5. Root-cause timeline summarisation** | `aegis/copilot/` generates single-alert reports (`IncidentReport`) using `OfflineTemplateProvider`, not multi-alert incident root-cause timelines. | Add `aegis/correlation/timeline.py` generating chronologically ordered incident timelines, identifying earliest observed entry event (root-cause anchor), attack stage progression, involved entities, and plain-language causal narrative grounded strictly in observed events. | Unit tests + dashboard timeline view rendering timestamps, sources, MITRE tags, and entity evidence. |
-| **6. Interactive attack-path visualisation** | `dashboard/graph_viz.py` renders the PyVis **fraud** graph inside Streamlit. No interactive SOC attack-path graph exists. | Build a dedicated React interactive **Attack Graph** view (SVG/Canvas force-directed/layered causal DAG) with zoom, pan, node selection, connected-path highlighting, node/edge inspection drawers, and filters by time window, source, and severity. Keep Streamlit `graph_viz.py` intact for fraud graph. | Browser visual inspection & interaction tests (select node, filter by source/severity, highlight path). |
-| **7. Automatically generated, human-approvable incident containment playbooks** | `aegis/soar/` already provides 7 deterministic playbooks, SQLite sandbox execution, and `POST /api/v1/soar/actions/{id}/approve` & `/reject` endpoints. | Extend playbook evaluation to incident-level correlation recommendations (linking correlated incidents to existing SOAR actions via `approval_required=True` for high-impact steps) and build a dedicated React **Response Playbooks** approval console clearly distinguishing `PROPOSED`, `APPROVED`, `REJECTED`, and `SIMULATED` states. | API round-trip tests + UI approval/rejection tests confirming sandbox-only execution. |
-| **8. Validation metrics (Compression Ratio, Attack-Stage Recall, MITRE Accuracy, Correlation Runtime)** | Only ML classification metrics exist in `models/real_cicids2017/evaluation_metrics.json`. No correlation evaluation metrics exist. | Add `aegis/correlation/evaluator.py` + `scripts/evaluate_correlation.py` computing actual measured: (a) Alert Compression Ratio (`raw / consolidated`), (b) Attack-Stage Recall against labeled ground-truth multi-stage scenarios, (c) MITRE Mapping Accuracy, and (d) Correlation Runtime (ms). Expose via `GET /api/v1/correlation/metrics` and display honestly in React Validation page. | Reproducible CLI script outputting JSON metrics + honest disclosure of dataset provenance (`CIC-IDS2017` present; `UNSW-NB15` / `Mordor` clearly marked unavailable unless supplied). |
-| **9. Public dataset testing (CIC-IDS, UNSW-NB15, Mordor)** | `CIC-IDS2017` processed Parquet splits and `data/real_demo_flows.json` are present; models trained in `models/real_cicids2017/`. | Evaluate correlation pipeline directly on available `data/real_demo_flows.json` (real CIC-IDS2017 flows) and a clearly labeled **synthetic multi-source attack-chain benchmark** (`firewall` + `auth` + `dns` + `endpoint`) since raw `UNSW-NB15` and `Mordor` datasets are not present in the repository. Add adapters/docs so `UNSW-NB15` and `Mordor` JSON/CSV files can be dropped in and evaluated immediately. | Clearly label dataset provenance in JSON output and UI (`REAL: CIC-IDS2017`, `SYNTHETIC: Multi-Source Benchmark`, `NOT LOADED: UNSW-NB15 / Mordor`). |
-| **10. Cinematic 3D Web Frontend & Enterprise SOC Dashboard** | Only Streamlit UI (`dashboard/app.py`) exists. | Build a standalone `frontend/` workspace using React + TypeScript + Vite + Tailwind CSS + Three.js (`@react-three/fiber` / `@react-three/drei`) + GSAP ScrollTrigger + Framer Motion, featuring the 5-beat cinematic holographic Earth landing experience and a 10-section enterprise SOC dashboard connected to FastAPI. | `npm run build` clean compilation + browser QA at `1920x1080`, `1440x900`, `768px`, and `390px`. |
+Dataset files are not downloaded or redistributed by this repository. Supply a legally obtained dataset file:
 
----
+```bash
+python scripts/evaluate_correlation.py \
+  --input /path/to/UNSW-NB15.csv \
+  --dataset unsw_nb15 \
+  --input-format csv \
+  --output /path/to/unsw-evaluation.json
+```
 
-## Honest Disclosure on Data Provenance
+For Mordor JSONL, use `--dataset mordor --input-format jsonl`; for CIC-IDS2017 use `--dataset cicids2017`. The JSON report records loaded row counts and provenance. A record is not silently treated as a successful dataset evaluation when the file is missing, empty, malformed, or in an unsupported format.
 
-- **CIC-IDS2017:** Real processed Parquet splits and 10 curated real flows (`data/real_demo_flows.json`) are present and verified. Existing `models/real_cicids2017/evaluation_metrics.json` reports real measured test metrics including honest weaknesses (e.g., Botnet precision `0.4134`, anomaly holdout unseen recall `0.0308`).
-- **UNSW-NB15 & Mordor:** **Not included** in the uploaded repository. We will build ingestion adapters for them and explicitly mark them as *awaiting external dataset files* rather than fabricating results.
-- **Multi-Source Attack-Chain Evaluation:** Because CIC-IDS2017 contains network flows without OS/DNS/identity logs, cross-source correlation tests will use a transparently labeled **synthetic multi-source intrusion benchmark** alongside real CIC-IDS2017 flow events.
+The bundled synthetic benchmark is useful for deterministic regression tests, but its labels and attack patterns are authored with the rule set. Its scores must not be presented as independent validation or as a substitute for labeled external data.
+
+## Operational limitations
+
+- The correlation engine and current incident state are in memory; restart loses the correlation session.
+- Ingestion is API/file-driven and the existing streaming subsystem is not a production integration for vendor SIEM/EDR/DNS/firewall feeds.
+- Containment actions are intentionally sandbox-only; no external blocking or isolation action is executed.
+- Runtime values from the bundled small benchmark are not throughput or scale guarantees.

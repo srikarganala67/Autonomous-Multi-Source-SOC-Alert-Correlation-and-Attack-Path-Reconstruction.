@@ -11,11 +11,14 @@
     "attack_stage_recall": 1.0,
     "attack_stages_detected": 8,
     "attack_stages_expected": 8,
+    "attack_stage_events_detected": 103,
+    "attack_stage_labeled_events": 103,
+    "attack_stage_category_recall": 1.0,
     "mitre_mapping_accuracy": 1.0,
     "mitre_correct_count": 103,
     "mitre_labeled_total": 103,
-    "correlation_runtime_ms": 29.69,
-    "evaluated_at": "2026-12-24T08:59:57.951286+00:00",
+    "correlation_runtime_ms": 12.2,
+    "evaluated_at": "2026-12-24T10:19:13.222612+00:00",
     "provenance": "mixed",
     "dataset_coverage": [
       {
