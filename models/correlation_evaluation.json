@@ -1,0 +1,281 @@
+{
+  "metrics": {
+    "raw_events_processed": 149,
+    "benign_filtered": 32,
+    "suspicious_events": 117,
+    "deduplicated_clusters": 18,
+    "incidents_created": 9,
+    "suppressed_duplicates": 99,
+    "alert_compression_ratio": 16.56,
+    "noise_suppression_pct": 87.9,
+    "attack_stage_recall": 1.0,
+    "attack_stages_detected": 8,
+    "attack_stages_expected": 8,
+    "mitre_mapping_accuracy": 1.0,
+    "mitre_correct_count": 103,
+    "mitre_labeled_total": 103,
+    "correlation_runtime_ms": 29.69,
+    "evaluated_at": "2026-12-24T08:59:57.951286+00:00",
+    "provenance": "mixed",
+    "dataset_coverage": [
+      {
+        "dataset": "CIC-IDS2017",
+        "status": "LOADED_REAL",
+        "provenance": "real_cicids2017_csv",
+        "record_count": 16,
+        "notes": "Real processed Parquet splits & trained RandomForest/IF/Autoencoder models exist in data/processed/ and models/real_cicids2017/. Raw >100MB CSVs excluded from Git. Real curated flows from data/real_demo_flows.json are normalized without fabricating IPs."
+      },
+      {
+        "dataset": "Multi-Source Enterprise Intrusion Benchmark",
+        "status": "LOADED_SYNTHETIC",
+        "provenance": "synthetic_multisource_benchmark",
+        "record_count": 133,
+        "notes": "Clearly labeled synthetic benchmark spanning firewall, authentication, DNS, and endpoint logs with ground-truth MITRE/stage labels and duplicate bursts for reproducible correlation evaluation."
+      },
+      {
+        "dataset": "UNSW-NB15",
+        "status": "NOT_LOADED",
+        "provenance": "external_dataset_required",
+        "record_count": 0,
+        "notes": "UNSW-NB15 dataset files are NOT bundled in this repository. Normalization adapter is implemented in aegis/correlation/normalizer.py (fields: srcip, sport, dsport, attack_cat)."
+      },
+      {
+        "dataset": "Mordor (Security Datasets)",
+        "status": "NOT_LOADED",
+        "provenance": "external_dataset_required",
+        "record_count": 0,
+        "notes": "Mordor Windows Security/Sysmon JSON datasets are NOT bundled in this repository. Normalization adapter is implemented for EventID 4624/4625/4672/4688/1/3/22."
+      }
+    ],
+    "limitations": [
+      "Cross-source firewall/auth/DNS/endpoint correlation metrics include synthetic benchmark events because multi-source raw logs (UNSW-NB15, Mordor) are not bundled in the repository.",
+      "Curated real CIC-IDS2017 flows (data/real_demo_flows.json) do not contain src/dst IPs or OS logs; they are correlated strictly by source/type/time without inventing fake IP addresses.",
+      "UNSW-NB15 and Mordor datasets are not loaded locally; adapters are ready for future ingestion."
+    ]
+  },
+  "incidents_summary": [
+    {
+      "incident_id": "INC-0001",
+      "title": "Multi-Stage Intrusion: Reconnaissance \u2192 Exfiltration",
+      "severity": "CRITICAL",
+      "provenance": "synthetic_multisource_benchmark",
+      "raw_event_count": 73,
+      "cluster_count": 10,
+      "suppressed_count": 63,
+      "compression_ratio": 7.3,
+      "sources": [
+        "authentication",
+        "dns",
+        "endpoint",
+        "firewall"
+      ],
+      "stages": [
+        "RECONNAISSANCE",
+        "CREDENTIAL_ACCESS",
+        "INITIAL_ACCESS",
+        "EXECUTION",
+        "LATERAL_MOVEMENT",
+        "COMMAND_AND_CONTROL",
+        "EXFILTRATION"
+      ],
+      "mitre_techniques": [
+        "T1046",
+        "T1110",
+        "T1078",
+        "T1059.001",
+        "T1003",
+        "T1021.002",
+        "T1071.004",
+        "T1048"
+      ],
+      "dwell_time_seconds": 750.0,
+      "graph_nodes": 25,
+      "graph_edges": 33,
+      "recommended_actions": 5
+    },
+    {
+      "incident_id": "INC-0002",
+      "title": "Botnet C2 (network_flow)",
+      "severity": "CRITICAL",
+      "provenance": "real_cicids2017_csv",
+      "raw_event_count": 2,
+      "cluster_count": 1,
+      "suppressed_count": 1,
+      "compression_ratio": 2.0,
+      "sources": [
+        "network_flow"
+      ],
+      "stages": [
+        "COMMAND_AND_CONTROL"
+      ],
+      "mitre_techniques": [
+        "T1071.001"
+      ],
+      "dwell_time_seconds": 25.0,
+      "graph_nodes": 2,
+      "graph_edges": 1,
+      "recommended_actions": 1
+    },
+    {
+      "incident_id": "INC-0003",
+      "title": "Infiltration (network_flow)",
+      "severity": "CRITICAL",
+      "provenance": "real_cicids2017_csv",
+      "raw_event_count": 1,
+      "cluster_count": 1,
+      "suppressed_count": 0,
+      "compression_ratio": 1.0,
+      "sources": [
+        "network_flow"
+      ],
+      "stages": [
+        "COMMAND_AND_CONTROL"
+      ],
+      "mitre_techniques": [
+        "T1071"
+      ],
+      "dwell_time_seconds": 0.0,
+      "graph_nodes": 2,
+      "graph_edges": 1,
+      "recommended_actions": 1
+    },
+    {
+      "incident_id": "INC-0004",
+      "title": "Exploit Heartbleed (network_flow)",
+      "severity": "CRITICAL",
+      "provenance": "real_cicids2017_csv",
+      "raw_event_count": 1,
+      "cluster_count": 1,
+      "suppressed_count": 0,
+      "compression_ratio": 1.0,
+      "sources": [
+        "network_flow"
+      ],
+      "stages": [
+        "INITIAL_ACCESS"
+      ],
+      "mitre_techniques": [
+        "T1190"
+      ],
+      "dwell_time_seconds": 0.0,
+      "graph_nodes": 2,
+      "graph_edges": 1,
+      "recommended_actions": 1
+    },
+    {
+      "incident_id": "INC-0005",
+      "title": "Network DoS Flood on web-edge-02",
+      "severity": "HIGH",
+      "provenance": "synthetic_multisource_benchmark",
+      "raw_event_count": 30,
+      "cluster_count": 1,
+      "suppressed_count": 29,
+      "compression_ratio": 30.0,
+      "sources": [
+        "firewall"
+      ],
+      "stages": [
+        "IMPACT"
+      ],
+      "mitre_techniques": [
+        "T1498"
+      ],
+      "dwell_time_seconds": 58.0,
+      "graph_nodes": 5,
+      "graph_edges": 3,
+      "recommended_actions": 1
+    },
+    {
+      "incident_id": "INC-0006",
+      "title": "Network DoS Flood on edge",
+      "severity": "HIGH",
+      "provenance": "real_cicids2017_csv",
+      "raw_event_count": 4,
+      "cluster_count": 1,
+      "suppressed_count": 3,
+      "compression_ratio": 4.0,
+      "sources": [
+        "network_flow"
+      ],
+      "stages": [
+        "IMPACT"
+      ],
+      "mitre_techniques": [
+        "T1498"
+      ],
+      "dwell_time_seconds": 75.0,
+      "graph_nodes": 2,
+      "graph_edges": 1,
+      "recommended_actions": 1
+    },
+    {
+      "incident_id": "INC-0007",
+      "title": "Brute Force (network_flow)",
+      "severity": "HIGH",
+      "provenance": "real_cicids2017_csv",
+      "raw_event_count": 2,
+      "cluster_count": 1,
+      "suppressed_count": 1,
+      "compression_ratio": 2.0,
+      "sources": [
+        "network_flow"
+      ],
+      "stages": [
+        "CREDENTIAL_ACCESS"
+      ],
+      "mitre_techniques": [
+        "T1110"
+      ],
+      "dwell_time_seconds": 25.0,
+      "graph_nodes": 2,
+      "graph_edges": 1,
+      "recommended_actions": 1
+    },
+    {
+      "incident_id": "INC-0008",
+      "title": "Web Attack (network_flow)",
+      "severity": "HIGH",
+      "provenance": "real_cicids2017_csv",
+      "raw_event_count": 2,
+      "cluster_count": 1,
+      "suppressed_count": 1,
+      "compression_ratio": 2.0,
+      "sources": [
+        "network_flow"
+      ],
+      "stages": [
+        "INITIAL_ACCESS"
+      ],
+      "mitre_techniques": [
+        "T1190"
+      ],
+      "dwell_time_seconds": 25.0,
+      "graph_nodes": 2,
+      "graph_edges": 1,
+      "recommended_actions": 1
+    },
+    {
+      "incident_id": "INC-0009",
+      "title": "Port Scan (network_flow)",
+      "severity": "MEDIUM",
+      "provenance": "real_cicids2017_csv",
+      "raw_event_count": 2,
+      "cluster_count": 1,
+      "suppressed_count": 1,
+      "compression_ratio": 2.0,
+      "sources": [
+        "network_flow"
+      ],
+      "stages": [
+        "RECONNAISSANCE"
+      ],
+      "mitre_techniques": [
+        "T1046"
+      ],
+      "dwell_time_seconds": 25.0,
+      "graph_nodes": 2,
+      "graph_edges": 1,
+      "recommended_actions": 0
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #05070B;
+  --bg-secondary: #0A0F18;
+  --bg-panel: #101722;
+  --bg-panel-hover: #151E2C;
+  --accent-blue: #287BFF;
+  --accent-cyan: #00D6FF;
+  --threat-red: #FF4057;
+  --warn-amber: #F5B041;
+  --success-green: #35D49A;
+  --text-primary: #F5F7FA;
+  --text-secondary: #929DAC;
+  --border-subtle: rgba(146, 157, 172, 0.14);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural grid overlay */
+.aegis-grid-bg {
+  background-image:
+    linear-gradient(rgba(146, 157, 172, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(146, 157, 172, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Minimal dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #05070B;
+}
+::-webkit-scrollbar-thumb {
+  background: #1C2738;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2C3D55;
+}
+
+.panel-surface {
+  background: #101722;
+  border: 1px solid rgba(146, 157, 172, 0.14);
+}
+
+.panel-glass {
+  background: rgba(10, 15, 24, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(146, 157, 172, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
